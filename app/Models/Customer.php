@@ -80,4 +80,34 @@ class Customer extends Model
                 ->orWhere('tax_number', 'like', "%{$term}%");
         });
     }
+
+        public function scopeFilter(Builder $query, array $filters): Builder
+    {
+        return $query
+            ->when(
+                filled($filters['search'] ?? null),
+                fn (Builder $q) => $q->search($filters['search'])
+            )
+            ->when(
+                filled($filters['name'] ?? null),
+                fn (Builder $q) => $q->where('name', 'like', '%'.$this->escapeLike($filters['name']).'%')
+            )
+            ->when(
+                filled($filters['phone'] ?? null),
+                fn (Builder $q) => $q->where('phone', 'like', '%'.$this->escapeLike($filters['phone']).'%')
+            )
+            ->when(
+                filled($filters['email'] ?? null),
+                fn (Builder $q) => $q->where('email', 'like', '%'.$this->escapeLike($filters['email']).'%')
+            )
+            ->when(
+                array_key_exists('is_active', $filters) && $filters['is_active'] !== null,
+                fn (Builder $q) => $q->where('is_active', (bool) $filters['is_active'])
+            );
+    }
+
+    private function escapeLike(string $value): string
+    {
+        return addcslashes(trim($value), '%_\\');
+    }
 }
